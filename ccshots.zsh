@@ -12,6 +12,9 @@ show() {
   esac
 }
 
+# reveal <file> — show a file in Finder (selected)
+reveal() { open -R "$1"; }
+
 # ccshots [minutes] [max] — snapshot of recent images across projects (one-shot).
 # For a LIVE feed, use ccwatch (cc-image-watch.sh).
 ccshots() {

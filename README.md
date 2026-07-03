@@ -82,6 +82,7 @@ ccshots 600 30   # widen the window: last 600 min, up to 30 images
 ccwatch          # live feed: every new image under ~/projects as it lands
 ccwatchall       # live feed incl. Claude Code scratchpads (/private/tmp/claude-501)
 show <file>      # render a single image inline (falls back to `open`)
+reveal <file>    # reveal a file in Finder (selected)
 ```
 
 `ccshots` is the one-shot catch-up; `ccwatch` / `ccwatchall` are the always-on panes —
