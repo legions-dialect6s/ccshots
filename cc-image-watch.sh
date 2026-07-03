@@ -31,6 +31,8 @@ typeset -A SEEN
 echo "\033[1;32m👁  cc-image-watch\033[0m — watching: ${DIRS[*]}"
 echo "   width=${WIDTH} · Ctrl+C to stop\n"
 
+printf '\033]0;👁 ccwatch\007'   # rename the iTerm2 pane/tab so it's identifiable at a glance
+
 fswatch -0 -r \
   --exclude '/\.git/' --exclude '/node_modules/' \
   --exclude '/\.venv/' --exclude '/\.next/' --exclude '/dist/' \

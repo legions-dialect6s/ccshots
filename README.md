@@ -1,27 +1,31 @@
 # ccshots
 
-**A cross-project inline image feed for Claude Code in iTerm2.**
+**See the images Claude Code writes — a cross-project inline image feed for iTerm2.**
 
-![ccshots](docs/ccshots_showcase.png)
+![ccshots showcase](docs/ccshots_showcase.png)
+
+---
+
+## Why
 
 When you run several [Claude Code](https://claude.com/claude-code) sessions at once —
-one per project, each in its own iTerm2 pane — CC happily writes image files to disk
-(renders, screenshots, plots, contact sheets). But you never *see* them: CC's
-full-screen TUI captures the pane and swallows the iTerm2 inline-image escape codes,
-so `imgcat`-style output never actually paints inside the CC pane.
+one per project, each in its own iTerm2 pane — CC constantly writes image files to
+disk: renders, screenshots, plots, QA contact sheets. But you never *see* them. CC's
+full-screen TUI owns the pane and swallows iTerm2's inline-image escape codes, so an
+`imgcat` never actually paints inside the CC session.
 
-`ccshots` sidesteps that entirely. Instead of trying to render inside the TUI, it
-watches the **filesystem** and streams every new image into one dedicated, labeled
-feed pane. Because it keys off files landing on disk — not terminal output — it
-catches images no matter which pane or which CC session produced them.
+`ccshots` sidesteps the TUI entirely: it watches the **filesystem**, not the terminal.
+The instant any image lands on disk it streams into one dedicated, labeled feed — no
+matter which pane or which CC session produced it. Each render is captioned and prints
+its absolute path, so a **Cmd-click opens the full-resolution file in Preview** when you
+need to inspect for real.
 
-Two tools ship here:
+Two ways to use it:
 
-- **`ccshots [minutes] [max]`** — an on-demand snapshot: render the newest images
-  (up to `max`, default 15) modified in the last N minutes across all your projects,
-  each labeled with its absolute path.
-- **`ccwatch`** (the `cc-image-watch.sh` live watcher) — a dedicated pane that renders
-  each new image the instant it's written.
+- **`ccwatch` / `ccwatchall`** — a live feed pane that renders each new image the instant
+  it's written.
+- **`ccshots [min] [max]`** — an on-demand gallery: the newest images from the last N
+  minutes, on request.
 
 ---
 
@@ -82,6 +86,8 @@ show <file>      # render a single image inline (falls back to `open`)
 
 `ccshots` is the one-shot catch-up; `ccwatch` / `ccwatchall` are the always-on panes —
 leave one running in its own iTerm2 pane. Each section below has the details.
+
+![ccshots live feed](docs/ccshots_showcase2.png)
 
 ---
 
