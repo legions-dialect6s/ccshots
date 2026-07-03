@@ -1,4 +1,5 @@
 #!/usr/bin/env zsh
+export PATH="$HOME/.iterm2:/bin:/usr/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 # cc-image-watch.sh — a live, cross-project image feed for iTerm2.
 #
 # Watches one or more directories; the instant Claude Code (or anything) writes
@@ -33,19 +34,27 @@ echo "   width=${WIDTH} · Ctrl+C to stop\n"
 fswatch -0 -r \
   --exclude '/\.git/' --exclude '/node_modules/' \
   --exclude '/\.venv/' --exclude '/\.next/' --exclude '/dist/' \
-  "${DIRS[@]}" | while IFS= read -r -d '' path; do
-    case "${path:l}" in
+  "${DIRS[@]}" | while IFS= read -r -d '' img; do
+    # NB: read into `img`, NOT `path` — in zsh `path` is the array bound to $PATH,
+    # so reading each filename into it would wipe /bin out of PATH and break
+    # sleep/date/stat/imgcat below. We also call tools by absolute path / `command`
+    # so a clobbered PATH can never break this loop again.
+    case "${img:l}" in
       *.png|*.jpg|*.jpeg|*.gif|*.webp|*.heic|*.bmp|*.tiff) ;;
       *) continue ;;
     esac
-    [[ -f "$path" ]] || continue
-    mt=$(stat -f %m "$path" 2>/dev/null || echo 0)
-    [[ "${SEEN[$path]:-}" == "$mt" ]] && continue   # dedupe repeated write events
-    SEEN[$path]="$mt"
-    sleep 0.3                                        # let the writer finish flushing
-    ts=$(date '+%H:%M:%S')
-    label="${path#$HOME/projects/}"                  # trim to project-relative
-    label="${label#/private/tmp/*/}"                 # trim CC scratchpad prefix
-    printf '\n\033[1;36m[%s]\033[0m %s\n' "$ts" "$label"
-    imgcat -W "$WIDTH" "$path" 2>/dev/null || echo "  (couldn't render)"
+    [[ -f "$img" ]] || continue
+    mt=$(/usr/bin/stat -f %m "$img" 2>/dev/null || echo 0)
+    [[ "${SEEN[$img]:-}" == "$mt" ]] && continue     # dedupe repeated write events
+    SEEN[$img]="$mt"
+    /bin/sleep 0.3                                    # let the writer finish flushing
+    ts=$(/bin/date '+%H:%M:%S')
+    abs="${img:A}"                                    # absolute, symlink-resolved
+    caption="${img#$HOME/projects/}"                  # short human caption only
+    caption="${caption#/private/tmp/*/}"              # trim CC scratchpad prefix
+    # Two lines: a human caption, then the bare absolute path on its OWN line so
+    # iTerm2 Cmd-click resolves it (Semantic History → "open with default app").
+    printf '\n\033[1;36m[%s]\033[0m %s\n' "$ts" "$caption"
+    printf '%s\n' "$abs"
+    command imgcat -W "$WIDTH" "$abs" 2>/dev/null || echo "  (couldn't render)"
 done

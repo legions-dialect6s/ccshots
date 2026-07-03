@@ -2,6 +2,8 @@
 
 **A cross-project inline image feed for Claude Code in iTerm2.**
 
+![ccshots](docs/ccshots_showcase.png)
+
 When you run several [Claude Code](https://claude.com/claude-code) sessions at once —
 one per project, each in its own iTerm2 pane — CC happily writes image files to disk
 (renders, screenshots, plots, contact sheets). But you never *see* them: CC's
@@ -15,10 +17,11 @@ catches images no matter which pane or which CC session produced them.
 
 Two tools ship here:
 
-- **`ccshots [minutes]`** — an on-demand gallery: dump every image modified in the
-  last N minutes across all your projects, labeled by project-relative path.
-- **`cc-image-watch.sh`** — a live watcher: a dedicated pane that renders each new
-  image the instant it's written.
+- **`ccshots [minutes] [max]`** — an on-demand snapshot: render the newest images
+  (up to `max`, default 15) modified in the last N minutes across all your projects,
+  each labeled with its absolute path.
+- **`ccwatch`** (the `cc-image-watch.sh` live watcher) — a dedicated pane that renders
+  each new image the instant it's written.
 
 ---
 
@@ -41,39 +44,66 @@ Two tools ship here:
 
 ## Install
 
-Clone anywhere and source the aliases from your `~/.zshrc`:
+Clone anywhere and run the installer:
 
 ```sh
 git clone https://github.com/legions-dialect6s/ccshots.git ~/projects/ccshots
+cd ~/projects/ccshots
+./install.sh
 ```
 
-Add one line to `~/.zshrc` (never commit your whole `~/.zshrc` — it collects secrets):
+`install.sh` is idempotent. It installs `fswatch` (via Homebrew if present), makes the
+scripts executable, and appends a single `source .../ccshots.zsh` line to your
+`~/.zshrc` only if it isn't already there. It derives its own path, so it works
+wherever you cloned the repo.
+
+Then **open a new terminal** (or `source ~/.zshrc`) and the commands are live. Inline
+rendering needs iTerm2 + Shell Integration (**iTerm2 → Install Shell Integration**),
+which provides `imgcat`.
+
+Prefer to wire it up by hand? Just add one line to `~/.zshrc` (never commit your whole
+`~/.zshrc` — it collects secrets):
 
 ```zsh
 source ~/projects/ccshots/ccshots.zsh
 ```
 
-Open a new pane (or `source ~/.zshrc`) and the `ccshots` and `show` functions are live.
+---
+
+## Usage
+
+```zsh
+ccshots          # snapshot: newest ~15 images from the last 60 min, inline
+ccshots 600 30   # widen the window: last 600 min, up to 30 images
+ccwatch          # live feed: every new image under ~/projects as it lands
+ccwatchall       # live feed incl. Claude Code scratchpads (/private/tmp/claude-501)
+show <file>      # render a single image inline (falls back to `open`)
+```
+
+`ccshots` is the one-shot catch-up; `ccwatch` / `ccwatchall` are the always-on panes —
+leave one running in its own iTerm2 pane. Each section below has the details.
 
 ---
 
-## `ccshots [minutes]` — on-demand gallery
+## `ccshots [minutes] [max]` — on-demand snapshot
 
-Renders every image modified in the last N minutes (default `30`) across all projects
-under `~/projects` (override with `CC_PROJECTS`), sorted and labeled by
-project-relative path. Controllable, no flood — run it whenever you want to catch up.
+Renders the **newest** images modified in the last N minutes (default `60`) across all
+projects under `~/projects` (override with `CC_PROJECTS`), each labeled with its
+absolute path. Capped at `max` images (default `15`, newest first) so a busy session
+can't flood the pane — run it whenever you want to catch up.
 
 ```zsh
-ccshots         # last 30 minutes
+ccshots         # newest ~15 from the last 60 minutes
 ccshots 120     # last 2 hours
-ccshots 600     # last 10 hours — a full session's worth
+ccshots 600 30  # last 10 hours, up to 30 images — a full session's worth
 ```
 
 ```zsh
 CC_PROJECTS=~/work ccshots 60   # scan a different root
 ```
 
-It skips `.git`, `node_modules`, `.venv`, and `dist` directories.
+It skips `.git`, `node_modules`, `.venv`, `dist`, and `.next` directories, and if
+nothing matches it just says so.
 
 There's also a one-off helper, `show <file>`, which inlines a single image in iTerm2
 (or falls back to `open` in the default app for non-images). It's deliberately **not**
@@ -81,14 +111,23 @@ named `cat` — shadowing a core Unix command is cute until it breaks a pipe at 
 
 ---
 
-## `cc-image-watch.sh` — live feed
+## `ccwatch` / `ccwatchall` / `cc-image-watch.sh` — live feed
 
-A dedicated pane that renders every new image across all projects the moment it lands,
-labeled with a timestamp and project-relative path. Start it in its own iTerm2 pane
-and leave it running.
+A dedicated pane that renders every new image the moment it lands. Each render gets a
+timestamped caption and, on its **own line, the full absolute path** — so you can
+Cmd-click it in iTerm2 to open the real file. Start it in its own iTerm2 pane and leave
+it running.
+
+- **`ccwatch`** watches `~/projects`.
+- **`ccwatchall`** watches `~/projects` **and** Claude Code's scratchpad
+  (`/private/tmp/claude-501`), so you also catch images CC writes to temp dirs.
+
+Or call the script directly to scope it or add your own roots:
 
 ```sh
-./cc-image-watch.sh                          # watch ~/projects
+ccwatch                                      # alias: watch ~/projects
+ccwatchall                                   # ~/projects + CC scratchpads
+./cc-image-watch.sh                          # same as ccwatch, run directly
 ./cc-image-watch.sh ~/projects/moldforge     # scope to one project
 ./cc-image-watch.sh ~/projects /private/tmp/claude-501   # add CC scratchpads
 ```
@@ -112,9 +151,14 @@ you. If a run floods the pane, scope the watcher to a single project or subfolde
   there's no gallery, no history, no re-render. `ccshots` is a *viewer*, not an archive.
 - **For real inspection, open the actual file.** Inline renders are downscaled
   (default 500px wide) and pixel-approximate — fine for "did it work / which one do I
-  want," useless for detail. In iTerm2, **Cmd-click** the labeled path to open the file
-  in Preview (or run `open <path>` / `show <path>`). Treat the feed as an index that
-  points you at files worth opening properly.
+  want," useless for detail. The watcher prints each image's absolute path on its own
+  line so you can **Cmd-click** it to open the real file (or run `open <path>` /
+  `show <path>`). Treat the feed as an index that points you at files worth opening
+  properly.
+- **Cmd-click needs Semantic History configured.** For Cmd-click on a path to open the
+  file, set iTerm2 → **Settings → Profiles → Advanced → Semantic History** to
+  **"Open with default app"** (per profile). Otherwise iTerm2 may try to open the path
+  as a URL or do nothing.
 - **iTerm2 only.** No Terminal.app, no tmux, no VS Code terminal, no SSH-into-Linux.
   The inline-image protocol is iTerm2-specific, and `imgcat` comes from its shell
   integration.
